@@ -1115,7 +1115,7 @@ def main(page: ft.Page):
             ),
             "formula": "Action -> LocalQueue -> [connectivity?] -> Sync -> RemoteDB",
             "video_url": "https://drive.google.com/file/d/1nGgY03UR9KLFKmK4DKoaf_BXWrL5PcDA/view?usp=drivesdk",
-            "video_label": "MineShield Contribution Demo", "is_local": True,
+            "video_label": "MineShield Contribution Video", "is_local": False,
         },
     ]
 
