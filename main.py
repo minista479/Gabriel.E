@@ -5,6 +5,8 @@ import re
 import urllib.parse
 from datetime import datetime
 
+from flet_pdfview import PdfColumn
+
 # ── Profile ───────────────────────────────────────────────────────────────────
 PROFILE_NAME     = "Gabriel.E"
 PROFILE_ROLE     = "Offline Data Engineer & Local Storage Specialist"
@@ -53,7 +55,40 @@ def main(page: ft.Page):
 
     def launch(url: str):
         import webbrowser
+        if os.path.exists(url):
+            os.startfile(url)
+            return
         webbrowser.open(url)
+
+    def preview_certificate(pdf_path: str, title: str):
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text(title, color=CREAM_TEXT, weight=ft.FontWeight.W_700),
+            content=ft.Container(
+                width=980,
+                height=720,
+                padding=0,
+                content=PdfColumn(
+                    src=pdf_path,
+                    expand=True,
+                    dpi=180,
+                    enable_zoom=True,
+                    fitImage=ft.BoxFit.CONTAIN,
+                ),
+            ),
+            actions=[
+                ft.TextButton(
+                    "Close",
+                    on_click=lambda _: setattr(dialog, "open", False) or page.update(),
+                )
+            ],
+            actions_alignment=ft.MainAxisAlignment.END,
+            bgcolor=CARD_BG,
+            inset_padding=20,
+        )
+        page.overlay.append(dialog)
+        dialog.open = True
+        page.update()
 
     def img(filename: str, width=None, height=None,
             fit=ft.BoxFit.COVER, **kwargs):
@@ -699,8 +734,8 @@ def main(page: ft.Page):
                     ft.Text(desc, size=15,
                             color=ft.Colors.with_opacity(0.60, CREAM_TEXT)),
                     ft.FilledButton(
-                        "Open Certificate PDF", icon=ft.Icons.PICTURE_AS_PDF,
-                        on_click=lambda _, p=pdf_path: launch(local_url(p)),
+                        "View Certificate", icon=ft.Icons.PICTURE_AS_PDF,
+                        on_click=lambda _, p=pdf_path, t=title: preview_certificate(p, t),
                         style=ft.ButtonStyle(
                             bgcolor=ft.Colors.with_opacity(0.18, GOLD), color=GOLD),
                     ),
@@ -1743,7 +1778,7 @@ if __name__ == "__main__":
     print(f"Launching {PROFILE_NAME} portfolio from: {__file__}")
     ft.app(
         target=main,
-        view=ft.AppView.FLET_APP_WEB,
+        view=ft.AppView.FLET_APP,
         port=8551,
         assets_dir="assets",
     )
