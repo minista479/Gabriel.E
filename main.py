@@ -54,11 +54,10 @@ def main(page: ft.Page):
         return os.path.join(BASE, "assets", filename)
 
     def launch(url: str):
-        import webbrowser
         if os.path.exists(url):
             os.startfile(url)
             return
-        webbrowser.open(url)
+        page.launch_url(url)
 
     def preview_certificate(pdf_path: str, title: str):
         dialog = ft.AlertDialog(
