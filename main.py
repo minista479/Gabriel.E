@@ -5,6 +5,7 @@ import re
 import urllib.parse
 from datetime import datetime
 
+from flet_video import MaterialVideoControls, Video, VideoMedia
 from flet_pdfview import PdfColumn
 
 # ── Profile ───────────────────────────────────────────────────────────────────
@@ -15,6 +16,8 @@ PROFILE_COURSE   = "Computer Programming I — Individual Assessment Portfolio"
 PROFILE_EMAIL    = "gabrielericksen8@gmail.com"
 PROFILE_GITHUB   = "https://github.com/minista479"
 PROFILE_LINKEDIN = "https://www.linkedin.com/"
+DEMO_VIDEO_FILE  = "contibution.vid .mp4"
+DEMO_VIDEO_LABEL = DEMO_VIDEO_FILE
 
 # ── Palette  (UNAM official: navy + academic gold) ───────────────────────────
 BG         = "#001228"
@@ -48,16 +51,28 @@ def main(page: ft.Page):
 
     def local_url(path: str) -> str:
         filename = os.path.basename(path)
-        return f"http://localhost:8551/{filename}"
+        return f"/{urllib.parse.quote(filename)}"
 
     def cert_path(filename: str) -> str:
         return os.path.join(BASE, "assets", filename)
 
+    def video_resource(filename: str) -> str:
+        path = cert_path(filename)
+        if getattr(page, "web", False):
+            return local_url(path)
+        return path
+
     def launch(url: str):
-        if os.path.exists(url):
-            os.startfile(url)
+        if url.startswith("http://") or url.startswith("https://"):
+            page.launch_url(url, web_popup_window_name=ft.UrlTarget.BLANK)
             return
-        page.launch_url(url)
+        if os.path.exists(url):
+            try:
+                os.startfile(url)
+            except Exception:
+                page.launch_url(url, web_popup_window_name=ft.UrlTarget.BLANK)
+            return
+        page.launch_url(url, web_popup_window_name=ft.UrlTarget.BLANK)
 
     def preview_certificate(pdf_path: str, title: str):
         dialog = ft.AlertDialog(
@@ -93,6 +108,50 @@ def main(page: ft.Page):
             fit=ft.BoxFit.COVER, **kwargs):
         return ft.Image(src=filename, width=width, height=height,
                         fit=fit, **kwargs)
+
+    def demo_video_player(width=1060, height=640):
+        return Video(
+            playlist=[
+                VideoMedia(video_resource(DEMO_VIDEO_FILE))
+            ],
+            title=DEMO_VIDEO_LABEL,
+            width=width,
+            height=height,
+            fit=ft.BoxFit.CONTAIN,
+            fill_color="#050A12",
+            autoplay=False,
+            controls=MaterialVideoControls(),
+        )
+
+    def preview_demo_video(_=None):
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text(
+                DEMO_VIDEO_LABEL,
+                color=CREAM_TEXT,
+                weight=ft.FontWeight.W_700,
+            ),
+            content=ft.Container(
+                width=980,
+                height=620,
+                padding=0,
+                border_radius=8,
+                clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                content=demo_video_player(width=980, height=620),
+            ),
+            actions=[
+                ft.TextButton(
+                    "Close",
+                    on_click=lambda _: setattr(dialog, "open", False) or page.update(),
+                )
+            ],
+            actions_alignment=ft.MainAxisAlignment.END,
+            bgcolor=CARD_BG,
+            inset_padding=20,
+        )
+        page.overlay.append(dialog)
+        dialog.open = True
+        page.update()
 
     page.title             = f"{PROFILE_NAME} Portfolio"
     page.theme_mode        = ft.ThemeMode.DARK
@@ -285,7 +344,6 @@ def main(page: ft.Page):
                                 col={"sm": 12, "md": 7},
                                 content=ft.Column(
                                     [
-                                        # ── Hero title ──────────────────────
                                         ft.Text(
                                             "Welcome to\nthe making\nof an engineer.",
                                             size=42,
@@ -294,14 +352,10 @@ def main(page: ft.Page):
                                             no_wrap=False,
                                             overflow=ft.TextOverflow.VISIBLE,
                                         ),
-
-                                        # ── Gold divider line ───────────────
                                         ft.Container(
                                             width=80, height=4,
                                             bgcolor=COPPER, border_radius=2,
                                         ),
-
-                                        # ── Department badge ────────────────
                                         ft.Container(
                                             padding=ft.Padding(
                                                 left=18, right=18, top=7, bottom=7),
@@ -314,8 +368,6 @@ def main(page: ft.Page):
                                                 size=13, color=CREAM_TEXT,
                                                 weight=ft.FontWeight.W_400),
                                         ),
-
-                                        # ── Tech tags row ───────────────────
                                         ft.Row(
                                             [
                                                 ft.Text("Python", size=13,
@@ -336,8 +388,6 @@ def main(page: ft.Page):
                                             ],
                                             spacing=8, wrap=True,
                                         ),
-
-                                        # ── CTA link ────────────────────────
                                         ft.TextButton(
                                             content=ft.Row(
                                                 [
@@ -361,8 +411,6 @@ def main(page: ft.Page):
                                     spacing=10,
                                 ),
                             ),
-
-                            # ── Profile photo ────────────────────────────────
                             ft.Container(
                                 col={"sm": 12, "md": 5},
                                 alignment=ft.Alignment(0.5, 0),
@@ -383,13 +431,10 @@ def main(page: ft.Page):
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
                 ),
-
-                # ── Project icon strip ────────────────────────────────────────
                 ft.Container(
                     padding=ft.Padding(left=60, right=60, top=0, bottom=24),
                     content=ft.Row(
                         [
-                            # 1 — Python icon box (matches "Python" tag)
                             ft.Container(
                                 padding=ft.Padding(
                                     left=14, right=14, top=10, bottom=10),
@@ -422,8 +467,6 @@ def main(page: ft.Page):
                                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                                 ),
                             ),
-
-                            # 2 — MineShield icon box (matches "MATLAB/Offline" tag area)
                             ft.Container(
                                 padding=ft.Padding(
                                     left=14, right=14, top=10, bottom=10),
@@ -456,8 +499,6 @@ def main(page: ft.Page):
                                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                                 ),
                             ),
-
-                            # 3 — Engineering Calculator icon box
                             ft.Container(
                                 padding=ft.Padding(
                                     left=14, right=14, top=10, bottom=10),
@@ -491,7 +532,6 @@ def main(page: ft.Page):
                                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                                 ),
                             ),
-
                             ft.Container(expand=True),
                         ],
                         spacing=14,
@@ -977,6 +1017,49 @@ def main(page: ft.Page):
                     width=1120,
                     padding=ft.Padding(left=28, right=28, top=24, bottom=24),
                     border_radius=10, bgcolor=CARD_BG,
+                    border=ft.Border.all(2, ft.Colors.with_opacity(0.55, GREEN)),
+                    animate_opacity=ft.Animation(650, ft.AnimationCurve.EASE_OUT),
+                    content=ft.Column(
+                        [
+                            ft.Row(
+                                [
+                                    ft.Icon(ft.Icons.PLAY_CIRCLE_FILL, color=GREEN, size=28),
+                                    ft.Column(
+                                        [
+                                            ft.Text("Demo Video", size=22,
+                                                    weight=ft.FontWeight.W_800,
+                                                    color=CREAM_TEXT),
+                                            ft.Text(
+                                                f"{PROFILE_NAME} / {PROFILE_GITHUB.rsplit('/', 1)[-1]}",
+                                                size=13,
+                                                color=ft.Colors.with_opacity(0.55, CREAM_TEXT),
+                                            ),
+                                        ],
+                                        spacing=2,
+                                    ),
+                                ],
+                                spacing=10,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            ),
+                            ft.Container(height=2,
+                                         bgcolor=ft.Colors.with_opacity(0.30, GREEN)),
+                            ft.Container(
+                                border_radius=8,
+                                clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                                border=ft.Border.all(
+                                    1, ft.Colors.with_opacity(0.20, GREEN)),
+                                bgcolor="#050A12",
+                                content=demo_video_player(),
+                            ),
+                        ],
+                        spacing=14,
+                    ),
+                ),
+
+                ft.Container(
+                    width=1120,
+                    padding=ft.Padding(left=28, right=28, top=24, bottom=24),
+                    border_radius=10, bgcolor=CARD_BG,
                     border=ft.Border.all(2, ft.Colors.with_opacity(0.55, CYAN)),
                     animate_opacity=ft.Animation(700, ft.AnimationCurve.EASE_OUT),
                     content=ft.Column(
@@ -1073,6 +1156,7 @@ def main(page: ft.Page):
                 "every blast furnace and electric arc furnace decision."
             ),
             "formula": "dG = dH - TdS   ->   spontaneous when dG < 0",
+            # ── FIXED: clean URL, no usp=drivesdk ──
             "video_url": "https://www.youtube.com/watch?v=2Ztu_ZO47vk",
             "video_label": "Advanced Higher: Ellingham Diagrams", "is_local": False,
         },
@@ -1113,8 +1197,9 @@ def main(page: ft.Page):
                 "restored, with exponential back-off and conflict resolution to handle partial syncs."
             ),
             "formula": "Action -> LocalQueue -> [connectivity?] -> Sync -> RemoteDB",
-            "video_url": "https://drive.google.com/file/d/1nGgY03UR9KLFKmK4DKoaf_BXWrL5PcDA/view?usp=drivesdk",
-            "video_label": "MineShield Contribution Video", "is_local": False,
+            "video_url": local_url(cert_path(DEMO_VIDEO_FILE)),
+            "video_label": DEMO_VIDEO_LABEL,
+            "is_local": True,
         },
     ]
 
@@ -1220,7 +1305,8 @@ def main(page: ft.Page):
                         ft.FilledButton(
                             "Watch Video" if not is_local else "View Demo",
                             icon=video_icon,
-                            on_click=lambda _, u=entry["video_url"]: launch(u),
+                            on_click=preview_demo_video if is_local
+                            else lambda _, u=entry["video_url"]: launch(u),
                             style=ft.ButtonStyle(
                                 bgcolor=ft.Colors.with_opacity(0.18, video_color),
                                 color=video_color,
